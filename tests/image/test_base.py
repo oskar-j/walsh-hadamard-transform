@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
+
+from walsh.image import PPMImage
 
 
 @pytest.mark.parametrize(
@@ -50,3 +53,47 @@ def test_save_accepts_an_exactly_matching_pixel_count(tmp_path: Path, cls_name: 
     path = tmp_path / "right.out"
     image.save(str(path))
     assert path.stat().st_size > 0
+
+
+@pytest.mark.parametrize(
+    "pixels",
+    [
+        [(10, 20, 30, 255), (40, 50, 60, 255)],
+        [(1, 2), (3, 4, 5, 6)],
+        [(1, 2, 3), (4, 5)],
+    ],
+)
+def test_set_raw_data_checks_each_pixel_before_flattening(pixels: list[tuple[int, ...]]) -> None:
+    """A short pixel and a long one can still add up to the right sample count."""
+    image = PPMImage()
+    image.set_raw_data([(7, 8, 9)])
+    with pytest.raises(ValueError, match="3 channels"):
+        image.set_raw_data(pixels)
+    assert image.get_raw_data() == [(7, 8, 9)]
+
+
+@pytest.mark.parametrize(
+    "channel",
+    [
+        1.9,
+        np.float32(2),
+        True,
+        "3",
+        -1,
+        256,
+        np.int64(1000),
+        np.uint64(2**64 - 1),
+        np.timedelta64(5, "s"),
+    ],
+)
+def test_set_raw_data_refuses_lossy_channel_casts(channel: object) -> None:
+    """Converting straight to uint8 can truncate a float or wrap a NumPy integer."""
+    with pytest.raises(ValueError, match="integers in 0-255"):
+        PPMImage().set_raw_data([(1, 2, 3), (4, 5, channel)])
+
+
+def test_set_raw_data_accepts_python_and_numpy_integer_channels() -> None:
+    """The endpoints are valid with either signed or unsigned integer samples."""
+    image = PPMImage()
+    image.set_raw_data([(0, np.int64(128), np.uint8(255)), (np.uint64(0), 1, 255)])
+    assert image.get_raw_data() == [(0, 128, 255), (0, 1, 255)]
