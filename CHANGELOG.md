@@ -9,6 +9,15 @@ The `## [x.y.z]` headings are load-bearing: the release workflow extracts the
 section matching the version in `pyproject.toml` and uses it as the GitHub
 Release notes.
 
+## [Unreleased]
+
+### Fixed
+
+- `RasterImage.set_raw_data` now refuses pixels without exactly three integer
+  channels in 0-255 (#61). A fourth channel could shift the colours of every
+  later pixel, and conversion to `uint8` could truncate floats or wrap NumPy
+  integers.
+
 ## [0.5.7]
 
 Malformed input that once crashed the reader or escaped as a traceback is now

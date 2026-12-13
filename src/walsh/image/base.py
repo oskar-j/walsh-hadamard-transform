@@ -23,6 +23,32 @@ PixelArray = npt.NDArray[np.uint8]
 CHANNELS = 3
 
 
+def _checked_pixel(pixel: Pixel) -> Pixel:
+    """Check one pixel before flattening loses the boundary between pixels.
+
+    Args:
+        pixel: An RGB triple from the caller.
+
+    Returns:
+        The triple unchanged, ready for conversion to ``uint8``.
+
+    Raises:
+        ValueError: If a pixel is not three integers in 0-255.
+    """
+    if len(pixel) != CHANNELS:
+        raise ValueError(f"each pixel must have {CHANNELS} channels, got {len(pixel)}")
+    for channel in pixel:
+        # Fast path for ordinary triples. bool and timedelta64 inherit
+        # from int and np.integer respectively, but neither is a sample.
+        integer = type(channel) is int or (
+            isinstance(channel, (int, np.integer))
+            and not isinstance(channel, (bool, np.timedelta64))
+        )
+        if not integer or not 0 <= channel <= 255:
+            raise ValueError("pixel channels must be integers in 0-255")
+    return pixel
+
+
 class RasterImage(ABC):
     """A rectangular image held as a flat list of pixels.
 
@@ -221,8 +247,12 @@ class RasterImage(ABC):
             new_data: ``width * height`` RGB triples, top row first, each
                 channel an int in 0-255. Copied, so the caller may reuse the
                 sequence.
+
+        Raises:
+            ValueError: If a pixel has the wrong number of channels or a
+                channel is not an integer in 0-255.
         """
-        samples = itertools.chain.from_iterable(new_data)
+        samples = itertools.chain.from_iterable(map(_checked_pixel, new_data))
         self._pixels = np.fromiter(samples, dtype=np.uint8, count=len(new_data) * CHANNELS).reshape(
             -1, CHANNELS
         )
