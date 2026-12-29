@@ -191,8 +191,10 @@ A pickle is read through an allowlist and nothing in it is ever executed; see
 `compress` accepts `--packed-block-size` (how many low-frequency coefficients
 per axis to keep -- lower is smaller and lossier), `--y-block-size`,
 `--chroma-block-size`, `--coeff-removal`, and `--width` with `--height` for
-input that cannot say how large it is. Add `-v`/`-vv` for progress
-logging, and see `walsh compress -h` for the full list.
+input that cannot say how large it is. For progress logging, put `-v` or
+`-vv` before the subcommand, for example `walsh -v compress photo.ppm out.cim`
+or `walsh -vv compress photo.ppm out.cim`. See `walsh -h` for global options
+and `walsh compress -h` for the compression options.
 
 Writes are atomic: output goes to a temporary file beside the destination and
 replaces it only on success, so a failed run leaves an existing file untouched.
